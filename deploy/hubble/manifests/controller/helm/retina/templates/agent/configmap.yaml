@@ -106,6 +106,7 @@ data:
     enabledPlugin: {{ .Values.enabledPlugin_linux }}
     metricsInterval: {{ .Values.metricsInterval }}
     metricsIntervalDuration: {{ .Values.metricsIntervalDuration }}
+    pluginReconcileTimeout: {{ .Values.pluginReconcileTimeout }}
     enableTelemetry: {{ .Values.enableTelemetry }}
     enablePodLevel: {{ .Values.enablePodLevel }}
     enableConntrackMetrics: {{ .Values.enableConntrackMetrics }}
@@ -134,6 +135,7 @@ data:
     enabledPlugin: {{ .Values.enabledPlugin_win }}
     metricsInterval: {{ .Values.metricsInterval }}
     metricsIntervalDuration: {{ .Values.metricsIntervalDuration }}
+    pluginReconcileTimeout: {{ .Values.pluginReconcileTimeout }}
     enableTelemetry: {{ .Values.enableTelemetry }}
     enablePodLevel: false
     remoteContext: {{ .Values.remoteContext }}

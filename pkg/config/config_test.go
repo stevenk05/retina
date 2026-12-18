@@ -5,6 +5,8 @@ package config
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"reflect"
 	"testing"
 	"time"
@@ -30,6 +32,7 @@ func TestGetConfig(t *testing.T) {
 		c.TelemetryInterval != 15*time.Minute ||
 		c.DataAggregationLevel != Low ||
 		c.DataSamplingRate != 1 ||
+		c.PluginReconcileTimeout != DefaultPluginReconcileTimeout ||
 		c.PacketParserRingBuffer != PacketParserRingBufferDisabled {
 		t.Errorf("Expeted config should be same as ./testwith/config.yaml; instead got %+v", c)
 	}
@@ -165,5 +168,23 @@ func TestDecodePacketParserRingBufferModeHook(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, test.expected, result)
 		})
+	}
+}
+
+func TestGetConfig_PluginReconcileTimeout(t *testing.T) {
+	base, err := os.ReadFile("./testwith/config.yaml")
+	require.NoError(t, err)
+
+	for value, expected := range map[string]time.Duration{
+		"45s": 45 * time.Second,
+		"0s":  DefaultPluginReconcileTimeout,
+		"30":  DefaultPluginReconcileTimeout,
+	} {
+		file := filepath.Join(t.TempDir(), "config.yaml")
+		require.NoError(t, os.WriteFile(file, append(base, []byte("\npluginReconcileTimeout: "+value+"\n")...), 0o600))
+
+		c, err := GetConfig(file)
+		require.NoError(t, err)
+		assert.Equal(t, expected, c.PluginReconcileTimeout, value)
 	}
 }

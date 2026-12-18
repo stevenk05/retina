@@ -24,10 +24,6 @@ const (
 	// DefaultMetricsInterval is used when MetricsInterval is zero or negative.
 	DefaultMetricsInterval = 10 * time.Second
 
-	// In any run I haven't seen reconcile take longer than 5 seconds,
-	// and 10 seconds seems like a reasonable SLA for reconciliation to be completed
-	MAX_RECONCILE_TIME = 10 * time.Second
-
 	// plugin name used for conntrack GC check
 	pluginNamePacketparser = "packetparser"
 )
@@ -155,11 +151,16 @@ func (p *PluginManager) Start(ctx context.Context) error {
 		p.l.Info("Skipping Conntrack GC loop as packetparser plugin is not enabled")
 	}
 
+	reconcileTimeout := p.cfg.PluginReconcileTimeout
+	if reconcileTimeout <= 0 {
+		reconcileTimeout = kcfg.DefaultPluginReconcileTimeout
+	}
+
 	// start all plugins
 	for _, plugin := range p.plugins {
 		plug := plugin
 
-		reconcilectx, cancel := context.WithTimeout(ctx, time.Duration(MAX_RECONCILE_TIME))
+		reconcilectx, cancel := context.WithTimeout(ctx, reconcileTimeout)
 		defer cancel()
 		err = p.Reconcile(reconcilectx, plug)
 		if err != nil {

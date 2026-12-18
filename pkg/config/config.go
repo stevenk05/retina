@@ -56,10 +56,12 @@ var (
 		"telemetryInterval smaller than %v is not allowed",
 		MinTelemetryInterval,
 	)
-	DefaultTelemetryInterval          = 15 * time.Minute
-	DefaultSamplingRate        uint32 = 1
-	DefaultFilterMapMaxEntries uint32 = 255
-	DefaultConntrackReportInterval    = 30 * time.Second
+	DefaultTelemetryInterval              = 15 * time.Minute
+	DefaultSamplingRate            uint32 = 1
+	DefaultFilterMapMaxEntries     uint32 = 255
+	DefaultConntrackReportInterval        = 30 * time.Second
+	// DefaultPluginReconcileTimeout is how long one plugin may take to generate, compile and initialize.
+	DefaultPluginReconcileTimeout = 10 * time.Second
 )
 
 func (l *Level) UnmarshalText(text []byte) error {
@@ -137,6 +139,7 @@ type Config struct {
 	PacketParserRingBufferSize uint32                     `yaml:"packetParserRingBufferSize"`
 	FilterMapMaxEntries        uint32                     `yaml:"filterMapMaxEntries"`
 	EnableTCX                  TCXMode                    `yaml:"enableTCX"`
+	PluginReconcileTimeout     time.Duration              `yaml:"pluginReconcileTimeout"`
 }
 
 func GetConfig(cfgFilename string) (*Config, error) {
@@ -196,6 +199,14 @@ func GetConfig(cfgFilename string) (*Config, error) {
 	if config.ConntrackReportInterval < time.Second {
 		log.Printf("conntrackReportInterval %v is unset or below the 1s minimum, defaulting to %v", config.ConntrackReportInterval, DefaultConntrackReportInterval)
 		config.ConntrackReportInterval = DefaultConntrackReportInterval
+	}
+
+	// A value without a unit is read as nanoseconds, so treat anything below 1s as a mistake.
+	if config.PluginReconcileTimeout < time.Second {
+		if config.PluginReconcileTimeout != 0 {
+			log.Printf("pluginReconcileTimeout %v is below the 1s minimum, defaulting to %v", config.PluginReconcileTimeout, DefaultPluginReconcileTimeout)
+		}
+		config.PluginReconcileTimeout = DefaultPluginReconcileTimeout
 	}
 
 	// Default filter map max entries to 255 if not set.

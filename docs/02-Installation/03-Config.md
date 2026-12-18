@@ -48,6 +48,7 @@ Apply to both Agent and Operator.
 * `enabledPlugin_linux`: List of enabled plugins.
 * `metricsInterval`: Interval for gathering metrics (in seconds). (@deprecated, use `metricsIntervalDuration` instead)
 * `metricsIntervalDuration`: Interval for gathering metrics (in `time.Duration`).
+* `pluginReconcileTimeout`: How long each plugin may take to compile and initialize at startup (in `time.Duration`, default `10s`, minimum `1s`).
 * `enablePodLevel`: Enables gathering of advanced pod-level metrics, attaching pods' metadata to Retina's metrics.
 * `enableConntrackMetrics`: Enables conntrack metrics for packets and bytes forwarded/received.
 * `enableAnnotations`: Enables gathering of metrics for annotated resources. Resources can be annotated with `retina.sh=observe`. Requires the operator and `operator.enableRetinaEndpoint` to be enabled. By enabling annotations, the agent will not use MetricsConfiguration CRD.

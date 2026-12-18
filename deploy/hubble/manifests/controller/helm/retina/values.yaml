@@ -148,6 +148,10 @@ enableTelemetry: false
 metricsInterval: "10s"
 metricsIntervalDuration: "10s"
 
+# How long each plugin may take to compile and initialize at startup, in duration.
+# Raise it if the agent restarts on new or busy nodes because the eBPF compile is killed.
+pluginReconcileTimeout: "10s"
+
 azure:
   appinsights:
     instrumentation_key: "app-insights-instrumentation-key"

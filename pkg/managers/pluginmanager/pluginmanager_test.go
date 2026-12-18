@@ -534,3 +534,34 @@ func TestWatcherManagerFailure(t *testing.T) {
 	require.NotNil(t, err, "Expected Start err but got nil")
 	require.ErrorContains(t, err, "failed to start watcher manager", "Expected watcher manager , but got:%w", err)
 }
+
+func TestPluginManagerStartUsesReconcileTimeout(t *testing.T) {
+	log.SetupZapLogger(log.GetDefaultLogOpts())
+	for name, tt := range map[string]struct{ configured, expected time.Duration }{
+		"configured": {configured: time.Minute, expected: time.Minute},
+		"unset":      {expected: kcfg.DefaultPluginReconcileTimeout},
+	} {
+		t.Run(name, func(t *testing.T) {
+			ctl := gomock.NewController(t)
+			cfg := cfgPodLevelDisabled
+			cfg.PluginReconcileTimeout = tt.configured
+			mgr, err := NewPluginManager(&cfg, telemetry.NewNoopTelemetry(), slog.Default())
+			require.NoError(t, err)
+
+			var remaining time.Duration
+			mockPlugin := pluginmock.NewMockPlugin(ctl)
+			mockPlugin.EXPECT().Name().Return(mockPluginName).AnyTimes()
+			mockPlugin.EXPECT().Generate(gomock.Any()).Return(nil)
+			mockPlugin.EXPECT().Compile(gomock.Any()).DoAndReturn(func(ctx context.Context) error {
+				deadline, ok := ctx.Deadline()
+				require.True(t, ok)
+				remaining = time.Until(deadline)
+				return errors.New("stop here")
+			})
+			mgr.plugins = map[string]plugin.Plugin{mockPluginName: mockPlugin}
+
+			require.Error(t, mgr.Start(context.Background()))
+			assert.InDelta(t, tt.expected, remaining, float64(time.Second))
+		})
+	}
+}
